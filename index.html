@@ -725,7 +725,7 @@
   .board{ width:min(100%,460px) !important; min-width:min(300px,100%); flex:none; }
   .tile.blocked img.dogimg{ filter:none; opacity:.55; }
 
-  /* 真实预加载:3秒跑动视频无缝循环,计数/文案/进度条只同步真实进度 */
+  /* 真实预加载:3秒跑动视频无缝循环(小人双腿交替跑动、双臂摆动,狗群追赶),计数/文案/进度条只同步真实进度 */
   .preload{ position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center;
     padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px)); opacity:0; visibility:hidden; pointer-events:auto;
     transition:opacity .25s ease, visibility .25s; --p:0;
