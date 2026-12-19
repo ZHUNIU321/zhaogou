@@ -725,33 +725,108 @@
   .board{ width:min(100%,460px) !important; min-width:min(300px,100%); flex:none; }
   .tile.blocked img.dogimg{ filter:none; opacity:.55; }
 
-  /* 真实预加载:36张狗头图+狗叫包按实际完成数计进度;缓存命中快速完成则不闪屏 */
+  /* 真实预加载:一群萌犬追着人跑,人物位置/狗群数量/进度条三者同步真实进度 */
   .preload{ position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center;
-    padding:24px; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .25s ease, visibility .25s;
-    background:radial-gradient(620px 420px at 50% -10%, rgba(255,255,240,.44), transparent 72%),
+    padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px)); opacity:0; visibility:hidden; pointer-events:none;
+    transition:opacity .25s ease, visibility .25s; --p:0;
+    background:radial-gradient(620px 420px at 50% -10%, rgba(255,255,240,.50), transparent 72%),
+      radial-gradient(420px 300px at 8% 68%, rgba(255,246,200,.14), transparent 72%),
       linear-gradient(180deg,var(--grass1),var(--grass2)); }
   .preload.show{ opacity:1; visibility:visible; pointer-events:auto; }
-  .preload-card{ width:min(100%,380px); text-align:center; }
-  .preload-paw{ font-size:52px; line-height:1; animation:preloadBob 1s ease-in-out infinite alternate; }
-  @keyframes preloadBob{ from{ transform:translateY(0) rotate(-4deg);} to{ transform:translateY(-8px) rotate(4deg);} }
-  @media (prefers-reduced-motion: reduce){ .preload-paw{ animation:none; } }
-  .preload-title{ margin-top:12px; font-size:24px; font-weight:1000; letter-spacing:.04em; }
-  .preload-sub{ margin-top:6px; font-size:14px; font-weight:700; color:var(--muted); min-height:20px; }
-  .preload-track{ margin:18px auto 8px; height:16px; border-radius:999px; overflow:hidden;
-    background:rgba(255,255,255,.45); border:2px solid rgba(122,74,33,.55);
-    box-shadow:inset 0 2px 5px rgba(40,70,20,.25); }
-  .preload-bar{ height:100%; width:0%; border-radius:999px;
-    background:linear-gradient(90deg,#f5b301,#e8590c); transition:width .18s ease; }
+  .preload-card{ width:min(100%,430px); text-align:center; }
+  .preload-sign{ display:inline-block; padding:10px 24px 9px; border-radius:17px; transform:rotate(-1deg);
+    background:linear-gradient(180deg,#a9743f,#7a4a21); color:#fff8ec; border:3px solid #5d3715;
+    box-shadow:0 10px 24px rgba(40,70,20,.40), inset 0 2px 0 rgba(255,255,255,.28); }
+  .preload-title{ font-size:31px; line-height:1.1; font-weight:1000; letter-spacing:.06em; }
+  .preload-subsign{ margin-top:2px; font-size:12.5px; font-weight:800; opacity:.92; letter-spacing:.08em; }
+  .preload-scene{ position:relative; height:218px; margin-top:22px; overflow:hidden; border-radius:24px;
+    border:3px solid rgba(93,55,21,.78);
+    background:linear-gradient(180deg,rgba(255,255,240,.20),transparent 42%),
+      radial-gradient(340px 150px at 50% 0%,rgba(255,255,255,.22),transparent 72%),
+      linear-gradient(180deg,rgba(255,255,255,.10),rgba(38,84,20,.10));
+    box-shadow:inset 0 0 0 2px rgba(255,248,236,.20), inset 0 -28px 42px rgba(38,84,20,.18), 0 14px 30px rgba(40,70,20,.28); }
+  .preload-fence{ position:absolute; left:0; right:0; height:30px; z-index:1; opacity:.92;
+    background:repeating-linear-gradient(90deg,#9a6736 0 10px,transparent 10px 34px),
+      linear-gradient(180deg,transparent 7px,#7a4a21 7px 12px,transparent 12px 19px,#7a4a21 19px 24px,transparent 24px); }
+  .preload-fence.top{ top:8px; } .preload-fence.bottom{ bottom:5px; transform:scaleY(.82); opacity:.72; }
+  .preload-path{ position:absolute; left:-4%; right:-4%; bottom:31px; height:58px; z-index:1; transform:rotate(-1.2deg);
+    background:radial-gradient(18px 7px at 8% 58%,rgba(255,248,236,.34),transparent 70%),
+      radial-gradient(22px 8px at 31% 42%,rgba(255,248,236,.26),transparent 70%),
+      radial-gradient(18px 7px at 57% 62%,rgba(255,248,236,.30),transparent 70%),
+      radial-gradient(24px 8px at 82% 44%,rgba(255,248,236,.24),transparent 70%),
+      linear-gradient(180deg,rgba(214,178,116,.72),rgba(171,124,70,.78));
+    border-top:2px dashed rgba(255,248,236,.55); border-bottom:2px dashed rgba(93,55,21,.28); }
+  .preload-goal{ position:absolute; right:12px; bottom:70px; z-index:2; font-size:30px; filter:drop-shadow(0 4px 4px rgba(62,82,24,.28)); }
+  .preload-chase{ position:absolute; left:0; right:0; bottom:34px; height:132px; z-index:3; }
+  .preload-runner{ position:absolute; bottom:18px; left:calc(7% + var(--p) * .76%); width:58px; height:76px;
+    transform:translateX(-50%); transition:left .22s ease; animation:runnerBob .34s ease-in-out infinite alternate;
+    filter:drop-shadow(0 7px 6px rgba(62,82,24,.30)); }
+  .preload-runner svg{ width:100%; height:100%; overflow:visible; }
+  .preload-runner .leg-a{ transform-origin:29px 45px; animation:legSwing .34s ease-in-out infinite alternate; }
+  .preload-runner .leg-b{ transform-origin:29px 45px; animation:legSwing .34s ease-in-out -.17s infinite alternate-reverse; }
+  .preload-runner .arm-a{ transform-origin:29px 27px; animation:armSwing .34s ease-in-out infinite alternate-reverse; }
+  .preload-runner .arm-b{ transform-origin:29px 27px; animation:armSwing .34s ease-in-out -.17s infinite alternate; }
+  @keyframes runnerBob{ from{ margin-bottom:0; } to{ margin-bottom:5px; } }
+  @keyframes legSwing{ from{ transform:rotate(24deg); } to{ transform:rotate(-28deg); } }
+  @keyframes armSwing{ from{ transform:rotate(30deg); } to{ transform:rotate(-34deg); } }
+  .preload-pack{ position:absolute; inset:0; pointer-events:none; }
+  .preload-pack img{ position:absolute; width:52px; height:52px; object-fit:contain; opacity:0;
+    filter:drop-shadow(0 5px 5px rgba(62,82,24,.28)); animation:dogChase .38s ease-in-out infinite alternate; }
+  .preload-pack img.in{ opacity:1; }
+  @keyframes dogChase{ from{ transform:translateY(0) rotate(-3deg) scale(.96); } to{ transform:translateY(-7px) rotate(3deg) scale(1.03); } }
+  .preload-dust{ position:absolute; bottom:16px; left:calc(3% + var(--p) * .76%); z-index:2; color:rgba(255,248,236,.82);
+    font-size:18px; letter-spacing:2px; transform:translateX(-100%); transition:left .22s ease; animation:dustPuff .5s ease-in-out infinite alternate; }
+  @keyframes dustPuff{ from{ opacity:.35; } to{ opacity:.9; } }
+  .preload-status{ margin-top:16px; font-size:16px; font-weight:1000; color:var(--ink);
+    text-shadow:0 1px 0 rgba(255,255,255,.42); min-height:24px; }
+  .preload-count{ margin-top:2px; font-size:13px; font-weight:800; color:var(--muted); min-height:19px; }
+  .preload-track{ position:relative; margin:12px auto 7px; height:18px; border-radius:999px; overflow:visible;
+    background:rgba(255,253,244,.58); border:2px solid rgba(122,74,33,.58);
+    box-shadow:inset 0 2px 5px rgba(40,70,20,.24), 0 3px 8px rgba(40,70,20,.16); }
+  .preload-bar{ height:100%; width:0%; border-radius:999px; transition:width .22s ease;
+    background:repeating-linear-gradient(45deg,rgba(255,255,255,.20) 0 9px,transparent 9px 18px),
+      linear-gradient(90deg,#f5b301,#f76707,var(--accent)); box-shadow:inset 0 2px 2px rgba(255,255,255,.42); }
+  .preload-pawmark{ position:absolute; top:50%; left:0%; transform:translate(-50%,-54%) rotate(18deg);
+    font-size:22px; line-height:1; transition:left .22s ease; filter:drop-shadow(0 2px 2px rgba(93,55,21,.35)); }
   .preload-pct{ font-size:15px; font-weight:1000; font-variant-numeric:tabular-nums; }
+  @media (max-height:640px){ .preload-scene{ height:178px; margin-top:14px; } .preload-title{ font-size:27px; } }
+  @media (prefers-reduced-motion: reduce){
+    .preload-runner,.preload-pack img,.preload-dust,.preload-runner .leg-a,.preload-runner .leg-b,
+    .preload-runner .arm-a,.preload-runner .arm-b{ animation:none; }
+  }
 </style>
 </head>
 <body>
 <div class="preload" id="preloadScreen" role="status" aria-live="polite" aria-label="游戏加载中">
   <div class="preload-card">
-    <div class="preload-paw" aria-hidden="true">🐾</div>
-    <div class="preload-title">找狗乐园</div>
-    <div class="preload-sub" id="preloadSub">正在召集 36 种萌犬…</div>
-    <div class="preload-track" aria-hidden="true"><div class="preload-bar" id="preloadBar"></div></div>
+    <div class="preload-sign" aria-hidden="true">
+      <div class="preload-title">🐾 找狗乐园</div>
+      <div class="preload-subsign">36 种萌犬 · 正在集合</div>
+    </div>
+    <div class="preload-scene" aria-hidden="true">
+      <div class="preload-fence top"></div>
+      <div class="preload-path"></div>
+      <div class="preload-goal">🏁</div>
+      <div class="preload-dust">💨🐾</div>
+      <div class="preload-chase">
+        <div class="preload-pack" id="preloadPack"></div>
+        <div class="preload-runner">
+          <svg viewBox="0 0 58 76" role="img" aria-label="奔跑的人">
+            <circle cx="34" cy="10" r="8" fill="#f2c094"/>
+            <path d="M27 7 Q35 -2 44 7 Q36 4 27 7" fill="#4a3421"/>
+            <path d="M30 19 L27 45" stroke="#e8590c" stroke-width="10" stroke-linecap="round"/>
+            <g class="arm-a"><path d="M29 27 L16 38 L23 48" fill="none" stroke="#f2c094" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+            <g class="arm-b"><path d="M29 27 L43 34 L39 46" fill="none" stroke="#e8aa7d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+            <g class="leg-a"><path d="M28 45 L17 59 L8 58" fill="none" stroke="#315a7d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 58 L2 62" stroke="#fff8ec" stroke-width="6" stroke-linecap="round"/></g>
+            <g class="leg-b"><path d="M28 45 L41 56 L52 51" fill="none" stroke="#24465f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 51 L57 55" stroke="#fff8ec" stroke-width="6" stroke-linecap="round"/></g>
+          </svg>
+        </div>
+      </div>
+      <div class="preload-fence bottom"></div>
+    </div>
+    <div class="preload-status" id="preloadSub">萌犬们闻到味儿了，正在追来…</div>
+    <div class="preload-count" id="preloadCount">已集合 0 / 36 只</div>
+    <div class="preload-track" aria-hidden="true"><div class="preload-bar" id="preloadBar"></div><span class="preload-pawmark" id="preloadPaw">🐾</span></div>
     <div class="preload-pct" id="preloadPct">0%</div>
   </div>
 </div>
@@ -761,7 +836,8 @@
   var screen=document.getElementById("preloadScreen"),
       bar=document.getElementById("preloadBar"),
       pct=document.getElementById("preloadPct"),
-      sub=document.getElementById("preloadSub");
+      sub=document.getElementById("preloadSub"), count=document.getElementById("preloadCount"),
+      paw=document.getElementById("preloadPaw"), pack=document.getElementById("preloadPack");
   var started=Date.now(), done=false, shown=false;
   /* 权重按体积近似:36张图各1份,狗叫包约同体积记34份,进度只随真实完成推进 */
   var total=70, got=0, dogsDone=0, barksDone=false;
@@ -776,10 +852,29 @@
   var forceTimer=setTimeout(function(){ finish(true); },8000);
   function render(){
     var p=Math.min(100,Math.round(got/total*100));
-    bar.style.width=p+"%"; pct.textContent=p+"%";
-    sub.textContent = dogsDone<36
-      ? "正在召集萌犬… "+dogsDone+" / 36"
-      : (barksDone ? "都到齐啦！" : "萌犬到齐，正在练嗓子…");
+    bar.style.width=p+"%"; pct.textContent=p+"%"; paw.style.left=p+"%";
+    screen.style.setProperty("--p",p);
+    count.textContent="已集合 "+dogsDone+" / 36 只"+(barksDone?" · 狗叫就绪":"");
+    sub.textContent = dogsDone===0 ? "萌犬们闻到味儿了，正在追来…"
+      : dogsDone<12 ? "快跑！第一波萌犬追上来了！"
+      : dogsDone<24 ? "狗群越来越大，千万别停！"
+      : dogsDone<36 ? "最后一波，马上全员到齐！"
+      : (barksDone ? "全员到齐，冲进狗圈！" : "萌犬到齐，正在练嗓子…");
+  }
+  /* 每加载好一只就加入追赶队伍;画面最多14只,位置随人物进度整体跟随 */
+  var packSlots=[
+    [-10,8,54],[-17,34,48],[-24,2,58],[-31,42,46],[-38,14,52],[-45,48,44],[-52,6,50],
+    [-59,36,46],[-66,16,54],[-73,46,44],[-80,4,50],[-87,34,46],[-94,14,52],[-101,44,44]
+  ];
+  function joinPack(img){
+    if(pack.children.length>=14) pack.removeChild(pack.firstChild);
+    var slot=packSlots[pack.children.length%packSlots.length];
+    img.alt=""; img.className="in"; img.decoding="async";
+    img.style.left="calc(7% + var(--p) * .76% + "+slot[0]+"px)";
+    img.style.bottom=slot[1]+"px"; img.style.width=slot[2]+"px"; img.style.height=slot[2]+"px";
+    img.style.zIndex=String(20-pack.children.length);
+    img.style.animationDelay=(-Math.random()*.38).toFixed(2)+"s";
+    pack.appendChild(img);
   }
   function finish(forced){
     if(done) return; done=true;
@@ -803,7 +898,8 @@
   function next(){
     if(!queue.length) return;
     var n=queue.shift(), img=new Image();
-    img.onload=img.onerror=function(){ dogsDone++; got+=1; check(); next(); };
+    img.onload=function(){ dogsDone++; got+=1; joinPack(img); check(); next(); };
+    img.onerror=function(){ dogsDone++; got+=1; check(); next(); };
     img.src="dogs/"+(n<10?"0":"")+n+".webp";
   }
   for(var k=0;k<6;k++) next();
