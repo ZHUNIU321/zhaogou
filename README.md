@@ -1,6 +1,6 @@
 # 找狗 (Zhaogou)
 
-一个单文件 HTML 三消小游戏：36 种 3D 浮雕狗头（含中华田园犬）堆叠在木栏杆围成的狗圈草地上，点没被压住的狗放进 7 格托盘，三只同品种消除，托盘满了输，清空过关。
+一个纯前端 HTML 三消小游戏：36 种 3D 浮雕狗头（含中华田园犬）堆叠在木栏杆围成的狗圈草地上，点没被压住的狗放进 7 格托盘，三只同品种消除，托盘满了输，清空过关。
 
 A single-file HTML match-3 mini game: 36 3D relief dog heads (incl. the Chinese rural dog) stacked on grass inside a wooden-fenced dog run. Tap an uncovered dog to move it into the 7-slot tray; three of the same breed clear. Fill the tray and you lose; clear the board to win.
 
@@ -37,8 +37,8 @@ No build step. Just open `index.html` in any browser.
 
 ## 技术 / Tech
 
-- 纯原生 HTML/CSS/JavaScript，单文件约 1.1MB，零依赖（排行榜后端单独放在 `leaderboard/`，不部署也能玩）
-- 36 种狗为 AI 生成 3D 浮雕狗头、透明底抠图，内嵌在单文件里，无外部图片资源；棋盘不显示品种名，图鉴里显示
+- 纯原生 HTML/CSS/JavaScript，零依赖；首屏 index.html 约 150KB，狗头图在 dogs/ 按需加载，狗叫 barks.js 首屏后延后加载（排行榜后端单独放在 `leaderboard/`，不部署也能玩）
+- 36 种狗为 AI 生成 3D 浮雕狗头、透明底抠图，在 dogs/ 目录按需加载；棋盘不显示品种名，图鉴里显示
 - 界面是狗圈：木栏杆围四边、草地底、木门牌；每局结算都发称号证书，败局海报与挑战文案带本局称号
 - 深色模式自动适配
 
