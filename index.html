@@ -147,28 +147,21 @@
   }
   .tile img.dogimg{ width:108%; aspect-ratio:1; height:auto; flex:none; position:relative; z-index:1; }
   /* 狗头不带圈:可点狗原样全亮,被压狗半透明压暗,一眼分清;
-     ::before 只留给同款/提示的临时高亮圈,平时完全透明无边无底 */
-  .tile::before{ content:""; position:absolute; left:50%; top:50%; width:94%; aspect-ratio:1;
-    transform:translate(-50%,-50%); border-radius:50%; pointer-events:none; z-index:0;
-    border:2.5px solid transparent; background:transparent; box-shadow:none;
-    transition:border-color .18s; }
+     同款/提示也不画圈不发光,只靠狗头轻微放大呼吸作反馈,不挡美感 */
   .tile.free:hover img.dogimg{ filter:brightness(1.06); }
   .tile.free:active{ transform:translate(-50%,-50%) scale(.92); }
   .tile.blocked{ opacity:.68; cursor:not-allowed; }
   .tile.blocked img.dogimg{ filter:saturate(.28) brightness(.76) contrast(.96); transform:scale(.96); }
-  .tile.same::before{ border-color:#ffd43b; }
-  .tile.same2::before,.tile.hint::before{ border-color:#ff922b; }
   .tile.hint{ z-index:99 !important; animation:hintpulse .45s ease-in-out infinite alternate; }
-  .tile.hint img.dogimg{ filter:drop-shadow(0 0 5px #ffd43b) drop-shadow(0 0 14px rgba(255,212,59,.95)); }
   @keyframes hintpulse{
     from{ transform:translate(-50%,-50%) scale(1); }
-    to{ transform:translate(-50%,-50%) scale(1.13); }
+    to{ transform:translate(-50%,-50%) scale(1.12); }
   }
   .tile.shake{ animation:shake .32s ease; }
-  .tile.same img.dogimg{ filter:drop-shadow(0 0 4px #ffd43b) drop-shadow(0 0 11px rgba(255,212,59,.9)); }
-  .tile.same2 img.dogimg{ filter:drop-shadow(0 0 5px #ff922b) drop-shadow(0 0 16px rgba(255,146,43,1)); animation:samepulse .5s ease-in-out infinite alternate; }
-  @keyframes samepulse{ from{ transform:scale(1);} to{ transform:scale(1.1);} }
-  .slot.same{ outline:3px solid #ffd43b; outline-offset:-3px; border-radius:18px; }
+  .tile.same img.dogimg{ transform:scale(1.06); }
+  .tile.same2 img.dogimg{ animation:samepulse .5s ease-in-out infinite alternate; }
+  @keyframes samepulse{ from{ transform:scale(1.03);} to{ transform:scale(1.11);} }
+  .slot.same{ background:rgba(255,212,59,.28); box-shadow:inset 0 0 0 2px rgba(240,140,0,.35); border-radius:18px; }
   .overlay button.share-fail{ display:none; background:#ffd43b; color:#5b3a08; box-shadow:0 6px 0 #d8a90a,0 12px 22px rgba(0,0,0,.3); }
   .overlay button.share-fail.show{ display:block; }
   .analyticsbar{ text-align:center; }
@@ -731,7 +724,6 @@
   .stage{ flex:none !important; }
   .board{ width:min(100%,460px) !important; min-width:min(300px,100%); flex:none; }
   .tile.blocked img.dogimg{ filter:none; opacity:.55; }
-  .tile.same img.dogimg,.tile.same2 img.dogimg,.tile.hint img.dogimg{ filter:none; }
 </style>
 </head>
 <body>
@@ -817,7 +809,7 @@
   </button>
   <div class="dex" id="dex"></div>
 
-  <div class="rules">自动闯关：第 1 关热身，第 2 关直接地狱——36 种狗堆四层，后面狗只会越来越多。点一只没被压住的狗，它就跳进下面的槽里；三只同款自动消除。槽里满 7 只还没凑齐三只，就输了。白圈的是能点的狗，被压暗降饱和的是被压住的，要等上面的先被点走。右上角 ⏸ 可以暂停（计时停、棋盘遮住防偷看）。输赢都有称号：狗熊、铲屎官、训犬员一路升到狗王，最高称号会存下来。</div>
+  <div class="rules">自动闯关：第 1 关热身，第 2 关直接地狱——36 种狗堆四层，后面狗只会越来越多。点一只没被压住的狗，它就跳进下面的槽里；三只同款自动消除。槽里满 7 只还没凑齐三只，就输了。全亮的是能点的狗，被压暗的是被压住的，要等上面的先被点走。右上角 ⏸ 可以暂停（计时停、棋盘遮住防偷看）。输赢都有称号：狗熊、铲屎官、训犬员一路升到狗王，最高称号会存下来。</div>
   <div class="analyticsbar"><button id="exportAnalyticsBtn" type="button">导出埋点数据</button></div>
 </div>
 
@@ -1715,7 +1707,7 @@ var TUT_STEPS=[
    body:"狗圈里的狗层层叠着。颜色鲜亮的能点，被压暗的要等上面的狗先被点走。点中的狗会跳进下面的槽里，还会叫一声。",
    visual:function(){ return dogIMG(BREEDS[18])+'<span class="arrow">→</span><span class="tut-slots"><i></i><i></i><i></i></span>'; }},
   {title:"三只同款，自动消除",
-   body:"槽里凑齐三只一模一样的狗就消除得分。槽里有两只同款时，棋盘上同款的狗会发光，听叫声也能认。",
+   body:"槽里凑齐三只一模一样的狗就消除得分。槽里有两只同款时，棋盘上同款的狗会轻轻放大，听叫声也能认。",
    visual:function(){ var d=dogIMG(BREEDS[20]); return d+d+d+'<span class="arrow">→</span><span class="check">✨</span>'; }},
   {title:"槽满 7 只就输",
    body:"槽里塞满 7 只还没凑齐三只，这局就结束了。第 1 关热身，第 2 关直接地狱——36 种狗堆四层。卡住时可以用撤回、挪出、洗牌、提示。",
