@@ -727,7 +727,7 @@
 
   /* 真实预加载:一群萌犬追着人跑,人物位置/狗群数量/进度条三者同步真实进度 */
   .preload{ position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center;
-    padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px)); opacity:0; visibility:hidden; pointer-events:none;
+    padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px)); opacity:0; visibility:hidden; pointer-events:auto;
     transition:opacity .25s ease, visibility .25s; --p:0;
     background:radial-gradient(620px 420px at 50% -10%, rgba(255,255,240,.50), transparent 72%),
       radial-gradient(420px 300px at 8% 68%, rgba(255,246,200,.14), transparent 72%),
@@ -824,8 +824,8 @@
       sub=document.getElementById("preloadSub"), count=document.getElementById("preloadCount"),
       paw=document.getElementById("preloadPaw"), pack=document.getElementById("preloadPack");
   var started=Date.now(), done=false, shown=false;
-  /* 权重按体积近似:36张图各1份,狗叫包约同体积记34份,进度只随真实完成推进 */
-  var total=70, got=0, dogsDone=0, barksDone=false;
+  /* 权重:36张图各1份,狗叫包下载17份,37条真实狗叫预解码各1份,进度只随真实完成推进 */
+  var total=90, got=0, dogsDone=0, barksDone=false;
   var cached=false;
   try{ cached=localStorage.getItem("zhaogou_preload_v1")==="1"; }catch(e){}
   /* 缓存快跳过:先等一小会儿,资源若已从缓存秒回就不闪加载屏;慢才显示 */
@@ -873,10 +873,54 @@
     },180);
   }
   function check(){ render(); if(dogsDone>=36 && barksDone) finish(false); }
-  /* 狗叫包与图片并行加载,只加载这一次(旧的延后加载已移除) */
+  /* 狗叫包与图片并行加载;下载后立即预解码全部37条录音,解码完才放行,
+     保证进游戏第一下点击就是真狗叫,不再先合成声兜底 */
+  window.__zhaogouBarkBuffers=window.__zhaogouBarkBuffers||{};
+  var barksResolve=null;
+  window.__zhaogouBarksReady=new Promise(function(r){ barksResolve=r; });
+  function barksReady(){ if(!barksDone){ barksDone=true; check(); } if(barksResolve){ barksResolve(); barksResolve=null; } }
+  function predecodeBarks(){
+    var clips=(window.BARK_CLIPS||[]).slice();
+    if(window.WHINE_CLIP) clips.push(window.WHINE_CLIP);
+    if(!clips.length){ got+=37; barksReady(); return; }
+    var ac=null;
+    try{
+      if(!window.__zhaogouAudioCtx)
+        window.__zhaogouAudioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      ac=window.__zhaogouAudioCtx;
+    }catch(e){}
+    if(!ac){ got+=37; barksReady(); return; }
+    /* 首次触摸解锁音频(iOS要求手势后resume),解码本身可在suspended状态完成 */
+    var unlock=function(){ try{ if(ac.state==="suspended") ac.resume(); }catch(e){} };
+    document.addEventListener("pointerdown",unlock,{passive:true});
+    document.addEventListener("touchstart",unlock,{passive:true});
+    var idx=0,left=clips.length;
+    function one(){
+      if(idx>=clips.length) return;
+      var uri=clips[idx++];
+      function settle(buf){
+        if(buf) window.__zhaogouBarkBuffers[uri]=buf;
+        got+=1; left--; render();
+        if(left<=0) barksReady(); else one();
+      }
+      try{
+        var b64=uri.split(",")[1],bin=atob(b64),bytes=new Uint8Array(bin.length);
+        for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+        var settled=false;
+        var pr=ac.decodeAudioData(bytes.buffer,
+          function(buf){ if(!settled){ settled=true; settle(buf); } },
+          function(){ if(!settled){ settled=true; settle(null); } });
+        if(pr&&pr.then) pr.then(
+          function(buf){ if(!settled){ settled=true; settle(buf); } },
+          function(){ if(!settled){ settled=true; settle(null); } });
+      }catch(e){ settle(null); }
+    }
+    for(var k=0;k<6;k++) one();
+  }
   var bs=document.createElement("script");
   bs.src="barks.js"; bs.async=true;
-  bs.onload=bs.onerror=function(){ if(!barksDone){ barksDone=true; got+=34; check(); } };
+  bs.onload=function(){ got+=17; render(); predecodeBarks(); };
+  bs.onerror=function(){ got+=54; barksReady(); };
   document.head.appendChild(bs);
   /* 36张狗头图限并发6张,避免慢网下互相抢带宽 */
   var queue=[]; for(var i=0;i<36;i++) queue.push(i);
@@ -1377,7 +1421,7 @@ function pawSVG(size,rot){
 function beep(freq,dur,type,vol,delay){
   if(!soundOn) return;
   try{
-    if(!audio) audio=new (window.AudioContext||window.webkitAudioContext)();
+    if(!audio) audio=window.__zhaogouAudioCtx||new (window.AudioContext||window.webkitAudioContext)();
     if(audio.state==="suspended") audio.resume();
     var t0=audio.currentTime+(delay||0);
     var o=audio.createOscillator(), g=audio.createGain();
@@ -1473,11 +1517,11 @@ var BARK_PROFILES=[
  [602,3,98,80,"sawtooth",3.2,0.50,0]    /*腊肠:嗓门大三声*/
 ];
 /* 真实狗叫录音(Freesound CC0,来源见 assets-barks/CREDITS.md):24种品种专属+12种真实样本变调 */
-var BARK_CLIPS=[]; var WHINE_CLIP=""; /* 真实狗叫在 barks.js,首屏后延后加载,未到先用合成声 */
+var BARK_CLIPS=[]; var WHINE_CLIP=""; /* 真实狗叫在 barks.js,预加载阶段下载并预解码,进游戏第一下即真声 */
 
 function ensureAudio(){
   if(!soundOn) return null;
-  try{ if(!audio) audio=new (window.AudioContext||window.webkitAudioContext)();
+  try{ if(!audio) audio=window.__zhaogouAudioCtx||new (window.AudioContext||window.webkitAudioContext)();
     if(audio.state==="suspended") audio.resume(); return audio; }catch(e){ return null; }
 }
 var noiseBuf=null;
@@ -1537,13 +1581,17 @@ function playClip(ac,uri,delay,volMul,pitchMul,onfail){
     src.connect(g); g.connect(ac.destination);
     src.start(ac.currentTime+(delay||0));
   }
+  var pre=(window.__zhaogouBarkBuffers||{})[uri];
+  if(pre){ barkBufCache[uri]=pre; start(pre); return; }
   if(barkBufCache[uri]){ start(barkBufCache[uri]); return; }
+  var failed=false;
+  function fail(){ if(!failed){ failed=true; if(onfail) onfail(); } }
   try{
     var b64=uri.split(",")[1], bin=atob(b64), bytes=new Uint8Array(bin.length);
     for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
-    var pr=ac.decodeAudioData(bytes.buffer,function(buf){ barkBufCache[uri]=buf; start(buf); },function(){ if(onfail) onfail(); });
-    if(pr&&pr.catch) pr.catch(function(){ if(onfail) onfail(); });
-  }catch(e){ if(onfail) onfail(); }
+    var pr=ac.decodeAudioData(bytes.buffer,function(buf){ barkBufCache[uri]=buf; start(buf); },fail);
+    if(pr&&pr.catch) pr.catch(fail);
+  }catch(e){ fail(); }
 }
 function woofSynth(breed,delay,volMul,pitchMul){
   var ac=ensureAudio(); if(!ac) return;
@@ -1555,7 +1603,20 @@ function woofSynth(breed,delay,volMul,pitchMul){
 function woof(breed,delay,volMul,pitchMul){
   var ac=ensureAudio(); if(!ac) return;
   if(ac.state==="suspended") ac.resume();
-  playClip(ac,(window.BARK_CLIPS||[])[breed%((window.BARK_CLIPS||[]).length||1)],delay,volMul,pitchMul,function(){ woofSynth(breed,delay,volMul,pitchMul); });
+  var clips=window.BARK_CLIPS||[];
+  if(clips.length){
+    playClip(ac,clips[breed%clips.length],delay,volMul,pitchMul,function(){ woofSynth(breed,delay,volMul,pitchMul); });
+  }else if(window.__zhaogouBarksReady){
+    var played=false;
+    var go=function(){
+      if(played) return; played=true;
+      var c=window.BARK_CLIPS||[];
+      if(c.length) playClip(ac,c[breed%c.length],delay,volMul,pitchMul,function(){ woofSynth(breed,delay,volMul,pitchMul); });
+      else woofSynth(breed,delay,volMul,pitchMul);
+    };
+    window.__zhaogouBarksReady.then(go);
+    setTimeout(go,1500);
+  }else woofSynth(breed,delay,volMul,pitchMul);
 }
 function barkBreed(breed){ woof(breed,0,1); }
 function whineSound(breed){ /* 差1只/被压住:真实呜咽录音,按体型变调 */
