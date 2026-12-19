@@ -37,8 +37,8 @@ No build step. Just open `index.html` in any browser.
 
 ## 技术 / Tech
 
-- 纯原生 HTML/CSS/JavaScript，零依赖；首屏 index.html 约 150KB，狗头图在 dogs/ 按需加载，狗叫 barks.js 首屏后延后加载（排行榜后端单独放在 `leaderboard/`，不部署也能玩）
-- 36 种狗为 AI 生成 3D 浮雕狗头、透明底抠图，在 dogs/ 目录按需加载；棋盘不显示品种名，图鉴里显示
+- 纯原生 HTML/CSS/JavaScript，零依赖；首屏 index.html 约 150KB；打开时真实预加载 36 张狗头图与狗叫包并显示进度，缓存命中则快速跳过不闪屏（排行榜后端单独放在 `leaderboard/`，不部署也能玩）
+- 36 种狗为 AI 生成 3D 浮雕狗头、透明底抠图，在 dogs/ 目录，打开时预加载；棋盘不显示品种名，图鉴里显示
 - 界面是狗圈：木栏杆围四边、草地底、木门牌；每局结算都发称号证书，败局海报与挑战文案带本局称号
 - 深色模式自动适配
 

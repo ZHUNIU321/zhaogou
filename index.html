@@ -724,9 +724,92 @@
   .stage{ flex:none !important; }
   .board{ width:min(100%,460px) !important; min-width:min(300px,100%); flex:none; }
   .tile.blocked img.dogimg{ filter:none; opacity:.55; }
+
+  /* 真实预加载:36张狗头图+狗叫包按实际完成数计进度;缓存命中快速完成则不闪屏 */
+  .preload{ position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center;
+    padding:24px; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .25s ease, visibility .25s;
+    background:radial-gradient(620px 420px at 50% -10%, rgba(255,255,240,.44), transparent 72%),
+      linear-gradient(180deg,var(--grass1),var(--grass2)); }
+  .preload.show{ opacity:1; visibility:visible; pointer-events:auto; }
+  .preload-card{ width:min(100%,380px); text-align:center; }
+  .preload-paw{ font-size:52px; line-height:1; animation:preloadBob 1s ease-in-out infinite alternate; }
+  @keyframes preloadBob{ from{ transform:translateY(0) rotate(-4deg);} to{ transform:translateY(-8px) rotate(4deg);} }
+  @media (prefers-reduced-motion: reduce){ .preload-paw{ animation:none; } }
+  .preload-title{ margin-top:12px; font-size:24px; font-weight:1000; letter-spacing:.04em; }
+  .preload-sub{ margin-top:6px; font-size:14px; font-weight:700; color:var(--muted); min-height:20px; }
+  .preload-track{ margin:18px auto 8px; height:16px; border-radius:999px; overflow:hidden;
+    background:rgba(255,255,255,.45); border:2px solid rgba(122,74,33,.55);
+    box-shadow:inset 0 2px 5px rgba(40,70,20,.25); }
+  .preload-bar{ height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg,#f5b301,#e8590c); transition:width .18s ease; }
+  .preload-pct{ font-size:15px; font-weight:1000; font-variant-numeric:tabular-nums; }
 </style>
 </head>
 <body>
+<div class="preload" id="preloadScreen" role="status" aria-live="polite" aria-label="游戏加载中">
+  <div class="preload-card">
+    <div class="preload-paw" aria-hidden="true">🐾</div>
+    <div class="preload-title">找狗乐园</div>
+    <div class="preload-sub" id="preloadSub">正在召集 36 种萌犬…</div>
+    <div class="preload-track" aria-hidden="true"><div class="preload-bar" id="preloadBar"></div></div>
+    <div class="preload-pct" id="preloadPct">0%</div>
+  </div>
+</div>
+<script>
+(function(){
+  "use strict";
+  var screen=document.getElementById("preloadScreen"),
+      bar=document.getElementById("preloadBar"),
+      pct=document.getElementById("preloadPct"),
+      sub=document.getElementById("preloadSub");
+  var started=Date.now(), done=false, shown=false;
+  /* 权重按体积近似:36张图各1份,狗叫包约同体积记34份,进度只随真实完成推进 */
+  var total=70, got=0, dogsDone=0, barksDone=false;
+  var cached=false;
+  try{ cached=localStorage.getItem("zhaogou_preload_v1")==="1"; }catch(e){}
+  /* 缓存快跳过:先等一小会儿,资源若已从缓存秒回就不闪加载屏;慢才显示 */
+  var showTimer=setTimeout(function(){
+    if(done) return;
+    shown=true; screen.classList.add("show");
+  }, cached?120:220);
+  /* 兜底:网络再差也不把玩家关在加载屏超过8秒,剩余资源后台继续 */
+  var forceTimer=setTimeout(function(){ finish(true); },8000);
+  function render(){
+    var p=Math.min(100,Math.round(got/total*100));
+    bar.style.width=p+"%"; pct.textContent=p+"%";
+    sub.textContent = dogsDone<36
+      ? "正在召集萌犬… "+dogsDone+" / 36"
+      : (barksDone ? "都到齐啦！" : "萌犬到齐，正在练嗓子…");
+  }
+  function finish(forced){
+    if(done) return; done=true;
+    clearTimeout(showTimer); clearTimeout(forceTimer);
+    if(!forced){ try{ localStorage.setItem("zhaogou_preload_v1","1"); }catch(e){} }
+    if(!shown){ screen.remove(); return; } /* 缓存秒回:加载屏根本没露面 */
+    got=total; dogsDone=36; barksDone=true; render();
+    setTimeout(function(){
+      screen.classList.remove("show");
+      setTimeout(function(){ screen.remove(); },300);
+    },180);
+  }
+  function check(){ render(); if(dogsDone>=36 && barksDone) finish(false); }
+  /* 狗叫包与图片并行加载,只加载这一次(旧的延后加载已移除) */
+  var bs=document.createElement("script");
+  bs.src="barks.js"; bs.async=true;
+  bs.onload=bs.onerror=function(){ if(!barksDone){ barksDone=true; got+=34; check(); } };
+  document.head.appendChild(bs);
+  /* 36张狗头图限并发6张,避免慢网下互相抢带宽 */
+  var queue=[]; for(var i=0;i<36;i++) queue.push(i);
+  function next(){
+    if(!queue.length) return;
+    var n=queue.shift(), img=new Image();
+    img.onload=img.onerror=function(){ dogsDone++; got+=1; check(); next(); };
+    img.src="dogs/"+(n<10?"0":"")+n+".webp";
+  }
+  for(var k=0;k<6;k++) next();
+  render();
+})();
+</script>
 <div class="wrap">
   <header>
     <button class="homebtn" id="topHomeBtn" type="button" aria-label="回首页">🏠<span>首页</span></button>
@@ -2633,6 +2716,5 @@ if(friendIconImg2) friendIconImg2.src=DOG_IMGS[21]; /* 好友挑战双狗头:柯
 showStartScreen();
 })();
 </script>
-<script>window.addEventListener("load",function(){setTimeout(function(){var s=document.createElement("script");s.src="barks.js";s.async=true;document.body.appendChild(s);},300);});</script>
 </body>
 </html>
