@@ -305,7 +305,7 @@
   </button>
   <div class="dex" id="dex"></div>
 
-  <div class="rules">自动闯关：通关一关自动进下一关，狗种越来越多、堆得越来越厚、道具越来越少。点一只没被压住的狗，它就跳进下面的槽里；三只同款自动消除。槽里满 7 只还没凑齐三只，就输了。被压暗的狗要等上面的先被点走。</div>
+  <div class="rules">自动闯关：第 1 关热身，第 2 关直接地狱——36 种狗堆四层，后面狗只会越来越多。点一只没被压住的狗，它就跳进下面的槽里；三只同款自动消除。槽里满 7 只还没凑齐三只，就输了。被压暗的狗要等上面的先被点走。</div>
 </div>
 
 <script>
@@ -490,21 +490,21 @@ function gridPositions(layer){
   }
   return shuffle(pts);
 }
-/* 自动闯关:关卡越往后,狗种越多、堆层越厚、同款打散得越开、道具越少 */
+/* 自动闯关:第1关热身必过,第2关直接地狱(36种狗四层堆满),后面狗数继续递增、道具只给1次 */
 var LEVEL_CFG=[
-  {kinds:9,  groups:9,  layers:[15,12],          chunk:6,  props:3, name:"热身"},
-  {kinds:15, groups:15, layers:[20,16,9],        chunk:9,  props:3, name:"进阶"},
-  {kinds:20, groups:20, layers:[24,20,16],       chunk:12, props:2, name:"挑战"},
-  {kinds:24, groups:24, layers:[30,26,16],       chunk:15, props:2, name:"困难"},
-  {kinds:28, groups:28, layers:[32,28,24],       chunk:18, props:2, name:"险境"},
-  {kinds:32, groups:32, layers:[36,32,28],       chunk:21, props:2, name:"地狱"},
-  {kinds:36, groups:36, layers:[38,34,24,12],    chunk:24, props:1, name:"深渊"},
-  {kinds:36, groups:42, layers:[42,38,30,16],    chunk:27, props:1, name:"无尽深渊"},
-  {kinds:36, groups:48, layers:[46,42,34,22],    chunk:30, props:1, name:"无尽深渊"},
-  {kinds:36, groups:54, layers:[50,44,40,28],    chunk:33, props:1, name:"无尽深渊"},
-  {kinds:36, groups:60, layers:[54,46,44,36],    chunk:36, props:1, name:"无尽深渊"},
-  {kinds:36, groups:66, layers:[58,48,48,44],    chunk:36, props:1, name:"无尽深渊"},
-  {kinds:36, groups:72, layers:[60,48,54,48,6],  chunk:36, props:1, name:"无尽深渊"}
+  {kinds:6,  groups:6,  layers:[12,6],           chunk:3,  props:3, name:"热身"},
+  {kinds:36, groups:36, layers:[38,34,24,12],    chunk:48, props:1, name:"地狱"},
+  {kinds:36, groups:39, layers:[40,36,27,14],    chunk:54, props:1, name:"深渊"},
+  {kinds:36, groups:42, layers:[42,38,30,16],    chunk:60, props:1, name:"无尽深渊"},
+  {kinds:36, groups:45, layers:[44,40,32,19],    chunk:60, props:1, name:"无尽深渊"},
+  {kinds:36, groups:48, layers:[46,42,34,22],    chunk:60, props:1, name:"无尽深渊"},
+  {kinds:36, groups:51, layers:[48,44,36,25],    chunk:60, props:1, name:"无尽深渊"},
+  {kinds:36, groups:54, layers:[50,44,40,28],    chunk:60, props:1, name:"无尽深渊"},
+  {kinds:36, groups:57, layers:[52,46,42,31],    chunk:60, props:1, name:"无尽深渊"},
+  {kinds:36, groups:60, layers:[54,46,44,36],    chunk:60, props:1, name:"无尽深渊"},
+  {kinds:36, groups:63, layers:[56,48,46,39],    chunk:60, props:1, name:"无尽深渊"},
+  {kinds:36, groups:66, layers:[58,48,48,44],    chunk:60, props:1, name:"无尽深渊"},
+  {kinds:36, groups:72, layers:[60,48,54,48,6],  chunk:60, props:1, name:"无尽深渊"}
 ];
 function levelConfig(lv){
   return LEVEL_CFG[Math.min(lv,LEVEL_CFG.length)-1];
