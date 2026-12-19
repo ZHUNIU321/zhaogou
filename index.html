@@ -146,17 +146,15 @@
     pointer-events:none; user-select:none; -webkit-user-drag:none;
   }
   .tile img.dogimg{ width:108%; aspect-ratio:1; height:auto; flex:none; position:relative; z-index:1; }
-  /* 可点狗:白描边贴纸圈;被压狗:暗边圈+降饱和压暗,一眼分清 */
+  /* 狗头不带圈:可点狗原样全亮,被压狗半透明压暗,一眼分清;
+     ::before 只留给同款/提示的临时高亮圈,平时完全透明无边无底 */
   .tile::before{ content:""; position:absolute; left:50%; top:50%; width:94%; aspect-ratio:1;
     transform:translate(-50%,-50%); border-radius:50%; pointer-events:none; z-index:0;
-    border:2.5px solid transparent; transition:border-color .18s, background .18s; }
-  .tile.free::before{ border-color:rgba(255,255,255,.95); background:rgba(255,255,255,.14);
-    box-shadow:0 2px 6px rgba(40,70,20,.35), inset 0 0 0 1px rgba(90,120,60,.18); }
+    border:2.5px solid transparent; background:transparent; box-shadow:none;
+    transition:border-color .18s; }
   .tile.free:hover img.dogimg{ filter:brightness(1.06); }
   .tile.free:active{ transform:translate(-50%,-50%) scale(.92); }
   .tile.blocked{ opacity:.68; cursor:not-allowed; }
-  .tile.blocked::before{ border-color:rgba(32,44,20,.62); background:rgba(32,44,20,.20);
-    box-shadow:inset 0 0 10px rgba(20,32,12,.45); }
   .tile.blocked img.dogimg{ filter:saturate(.28) brightness(.76) contrast(.96); transform:scale(.96); }
   .tile.same::before{ border-color:#ffd43b; }
   .tile.same2::before,.tile.hint::before{ border-color:#ff922b; }
