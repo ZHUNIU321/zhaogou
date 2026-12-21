@@ -794,6 +794,40 @@
   @media (prefers-reduced-motion: reduce){
     .preload-runner,.preload-runner img,.preload-pack img,.preload-dust,.preload-fence,.preload-path{ animation:none; }
   }
+
+  /* ===== 视觉降噪正式版:难度/玩法不变 =====
+     被压狗:更暗更灰像隔雾;可点狗:鲜亮+脚下投影分层;
+     槽内同款:场上可点同款柔光+放大呼吸。狗头仍透明底无圈。 */
+  .paw{ opacity:.07; }
+  .tile.blocked{ opacity:.75; }
+  .tile.blocked img.dogimg{
+    filter:grayscale(.50) saturate(.55) brightness(.80) contrast(.96);
+    opacity:.90; transform:scale(.96);
+  }
+  .tile.free img.dogimg{ filter:brightness(1.05) saturate(1.10) contrast(1.03); }
+  .tile.free:hover img.dogimg{ filter:brightness(1.10) saturate(1.14) contrast(1.03); }
+  /* 脚下椭圆投影(不用drop-shadow,避iOS方块合成bug) */
+  .tile.free::after{
+    content:""; position:absolute; left:50%; bottom:2%; z-index:0;
+    width:72%; height:15%; transform:translateX(-50%);
+    background:radial-gradient(ellipse at center, rgba(30,45,12,.42), rgba(30,45,12,0) 68%);
+    border-radius:50%; pointer-events:none;
+  }
+  /* 槽里已有同款:柔光晕(径向渐变,非描边圈)+放大;2只时呼吸更明显 */
+  .tile.free.same::before,.tile.free.same2::before{
+    content:""; position:absolute; left:50%; top:50%; z-index:0;
+    width:132%; height:132%; transform:translate(-50%,-50%);
+    background:radial-gradient(circle, rgba(255,220,80,.85) 0%, rgba(255,190,40,.45) 45%, rgba(255,190,40,0) 70%);
+    border-radius:50%; pointer-events:none;
+  }
+  .tile.free.same img.dogimg{ transform:scale(1.10); }
+  .tile.free.same2::before{ animation:denoiseglow .55s ease-in-out infinite alternate; }
+  @keyframes denoiseglow{
+    from{ opacity:.55; transform:translate(-50%,-50%) scale(.94); }
+    to{ opacity:1; transform:translate(-50%,-50%) scale(1.06); }
+  }
+  /* 被压的同款不发光不放大,避免满屏闪 */
+  .tile.blocked.same img.dogimg,.tile.blocked.same2 img.dogimg{ transform:scale(.96); animation:none; }
 </style>
 </head>
 <body>
@@ -1676,7 +1710,8 @@ function restoreGameState(){
   restoredNeedsLeaderboard=(gameMode==="normal");
   document.getElementById("levelNum").textContent=gameMode==="daily"?"每日":(gameMode==="friend"?"挑战":level);
   document.getElementById("levelDesc").textContent=
-    curCfg.name+" · "+curCfg.kinds+" 种狗 · "+(curCfg.groups*3)+" 只 · 道具各 "+curCfg.props+" 次";
+    curCfg.name+" · "+curCfg.kinds+" 种狗 · "+(curCfg.groups*3)+" 只 · "+
+    ((gameMode==="normal"&&level>=2)?"撤回/挪出/洗牌各 3 次 · 提示 "+curCfg.props+" 次":"道具各 "+curCfg.props+" 次");
   timeEl.textContent=fmtTime(elapsed);
   renderAll(); renderDex();
   track("save_restore",{mode:gameMode,level:level,pickCount:pickCount,elapsed:elapsed});
@@ -1979,7 +2014,7 @@ function gridPositions(layer){
   }
   return shuffle(pts);
 }
-/* 自动闯关:第1关热身必过,第2关直接地狱(36种狗四层堆满),后面狗数继续递增、道具只给1次 */
+/* 自动闯关:第1关热身必过,第2关直接地狱(36种狗四层堆满),后面狗数继续递增、撤回/挪出/洗牌各3次、提示1次 */
 var LEVEL_CFG=[
   {kinds:6,  groups:6,  layers:[12,6],           chunk:3,  props:3, name:"热身"},
   {kinds:36, groups:36, layers:[38,34,24,12],    chunk:48, props:1, name:"地狱"},
@@ -2067,12 +2102,15 @@ function startLevel(lv,opts){
   });
   slot=[]; holding=[]; history=[];
   clearedGroups=0; totalGroups=cfg.groups; combo=0;
-  props={undo:cfg.props,move:cfg.props,shuffle:cfg.props,hint:cfg.props};
+  /* 第2关起:除提示外道具各3次,提示保持原次数(1次);第1关/每日/好友不变 */
+  var otherProps=(gameMode==="normal"&&lv>=2)?3:cfg.props;
+  props={undo:otherProps,move:otherProps,shuffle:otherProps,hint:cfg.props};
   playing=true; busy=false; elapsed=0; pausedElapsed=0; canResume=true; startAt=Date.now(); clearPauseState();
   overEl.classList.remove("show"); document.body.classList.remove("settled");
   document.getElementById("levelNum").textContent=gameMode==="daily"?"每日":(gameMode==="friend"?"挑战":level);
   document.getElementById("levelDesc").textContent=
-    cfg.name+" · "+cfg.kinds+" 种狗 · "+(cfg.groups*3)+" 只 · 道具各 "+cfg.props+" 次";
+    cfg.name+" · "+cfg.kinds+" 种狗 · "+(cfg.groups*3)+" 只 · "+
+    ((gameMode==="normal"&&lv>=2)?"撤回/挪出/洗牌各 3 次 · 提示 "+cfg.props+" 次":"道具各 "+cfg.props+" 次");
   startTimer();
   timeEl.textContent="0:00";
   renderAll();
